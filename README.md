@@ -714,7 +714,14 @@ This block is called when the recipe is being started to run necessery API calls
 
 ### webhook_unsubscribe
 
-This block will be called after recipe start to unsubscribe from webhook notifications.
+This block is called when the recipe is stopped, to remove the subscription created by `webhook_subscribe`. The `webhook` argument is the value returned by `webhook_subscribe`. It is also called when a recipe starts, to clean up a subscription left over from a previous run, and when a recipe fails to start after `webhook_subscribe` has already run.
+
+The first call runs as part of stopping the recipe, so a slow request makes the stop slower. If the call fails, the recipe still stops and stops receiving events.
+
+Failed calls are retried in the background with increasing delays: 5, 10, 20, 40, 80 and 160 minutes after each failure (up to 6 retries). Retries stop early if the next one would happen after the subscription expires, or if the recipe is deleted.
+
+- Retried: 5xx responses, 408, 429, timeouts and network errors.
+- Not retried: other 4xx responses, authentication errors, errors raised with `error()`, and errors in connector code.
 
 ### webhook_notification
 
